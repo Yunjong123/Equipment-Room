@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#1d2a38" />
+  <rect x="8" y="8" width="48" height="48" fill="#e4bc55" />
+  <path d="M8 32h48" stroke="#1d2a38" stroke-width="4" />
+  <text x="32" y="25" fill="#1d2a38" font-family="monospace" font-size="15" font-weight="700" text-anchor="middle">ER</text>
+  <text x="32" y="50" fill="#1d2a38" font-family="monospace" font-size="15" font-weight="700" text-anchor="middle">01</text>
+</svg>
