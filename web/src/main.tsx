@@ -6,6 +6,8 @@ import { AuthProvider } from './auth';
 import { App, RouteError } from './pages/App';
 import { Catalog } from './pages/Catalog';
 import { EquipmentPage } from './pages/EquipmentPage';
+import { BookingsPage, BookingPage } from './pages/Bookings';
+import { IssuesPage } from './pages/Issues';
 import './styles.css';
 
 const client = new QueryClient({
@@ -19,6 +21,10 @@ const router = createBrowserRouter([{
   children: [
     { path: '/', element: <Catalog /> },
     { path: '/equipment/:id', element: <EquipmentPage /> },
+    { path: '/bookings', element: <BookingsPage /> },
+    { path: '/bookings/:id', element: <BookingPage /> },
+    { path: '/issues', element: <IssuesPage /> },
+    { path: '/staff/bookings', element: <BookingsPage staff /> },
     { path: '*', element: <RouteError /> },
   ],
 }]);

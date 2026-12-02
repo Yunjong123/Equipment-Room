@@ -118,6 +118,8 @@ export function App() {
             <NavLink to="/" end>
               Equipment
             </NavLink>
+            <NavLink to="/bookings">My reservations</NavLink>
+            <NavLink to="/issues">Condition reports</NavLink>
           </nav>
           <div className="account">
             <span className="account-label">Signed in as</span>

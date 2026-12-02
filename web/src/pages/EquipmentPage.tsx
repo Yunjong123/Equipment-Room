@@ -8,6 +8,8 @@ import { useAuth } from '../auth';
 import { useSettings, useUnsaved } from '../hooks';
 import { Badge, ErrorNotice, Loading, PageHeading, History, DisplayDate } from '../components/ui';
 import { Photos } from '../components/Photos';
+import { IssueComposer } from './Issues';
+
 export function EquipmentPage() {
   const { id } = useParams();
   const auth = useAuth();
@@ -71,8 +73,108 @@ export function EquipmentPage() {
               </div>
             )}
           </section>
+          {staff && (
+            <section className="panel">
+              <h2>Report a condition issue</h2>
+              <IssueComposer equipmentId={equipment.id} />
+            </section>
+          )}
+          {staff && <section className="panel">
+            <h2>Activity</h2>
+            <History events={events} />
+          </section>}
         </div>
+        <aside>
+          {settings.data ? <ReservationForm equipment={equipment} settings={settings.data} /> : <Loading />}
+        </aside>
       </div>
     </>
+  );
+}
+
+function ReservationForm({ equipment, settings }: { equipment: Equipment; settings: ClubSettings }) {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const [start, setStart] = useState(settings.today);
+  const [end, setEnd] = useState(settings.today);
+  const [purpose, setPurpose] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [dirty, setDirty] = useState(false);
+  const requestIdentity = useRef({ payload: '', id: crypto.randomUUID() });
+  useUnsaved(dirty && !busy);
+  const blocked = equipment.condition !== 'ready' || equipment.overdue || equipment.open_issues > 0;
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const input = { equipmentId: equipment.id, startDate: start, endDate: end, purpose: purpose.trim() };
+    const payload = JSON.stringify(input);
+    if (requestIdentity.current.payload !== payload) requestIdentity.current = { payload, id: crypto.randomUUID() };
+    try {
+      const result = await post<{ id: string }>('/bookings', { ...input, requestId: requestIdentity.current.id });
+      setDirty(false);
+      await client.invalidateQueries({ queryKey: ['equipment'] });
+      await client.invalidateQueries({ queryKey: ['bookings'] });
+      navigate(`/bookings/${result.id}`);
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel reservation-panel">
+      <h2>Reserve this item</h2>
+      {blocked ? (
+        <p className="notice">This item cannot be reserved right now. Ask the club staff about its availability.</p>
+      ) : (
+        <form onSubmit={submit} onChange={() => setDirty(true)}>
+          <fieldset disabled={busy}>
+            <label>
+              Pickup date
+              <input
+                required
+                type="date"
+                min={settings.today}
+                max={addDays(settings.today, settings.bookingHorizonDays)}
+                value={start}
+                onChange={(e) => {
+                  setStart(e.target.value);
+                  if (e.target.value > end) setEnd(e.target.value);
+                }}
+              />
+            </label>
+            <label>
+              Return date
+              <input
+                required
+                type="date"
+                min={start || settings.today}
+                max={start ? addDays(start, settings.maxLoanDays - 1) : undefined}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </label>
+            <label>
+              What is it for?
+              <textarea
+                required
+                maxLength={500}
+                rows={3}
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                placeholder="For example, filming an interview for class"
+              />
+            </label>
+            <p className="muted small">Collect on the pickup date and return by the end of the return date. Dates use {settings.timeZone}.</p>
+            <ErrorNotice error={error} />
+            <button className="primary full-width" type="submit">
+              {busy ? 'Reserving...' : 'Reserve equipment'}
+            </button>
+          </fieldset>
+        </form>
+      )}
+    </section>
   );
 }
