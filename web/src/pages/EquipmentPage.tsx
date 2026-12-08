@@ -28,6 +28,7 @@ export function EquipmentPage() {
         eyebrow={`${label(equipment.category)} / ${equipment.asset_tag}`}
         title={equipment.name}
       >
+        {staff && <Link className="button" to={`/staff/equipment/${id}/edit`}>Edit equipment</Link>}
       </PageHeading>
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
       <div className="detail-layout">

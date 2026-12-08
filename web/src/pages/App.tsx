@@ -120,6 +120,7 @@ export function App() {
             </NavLink>
             <NavLink to="/bookings">My reservations</NavLink>
             <NavLink to="/issues">Condition reports</NavLink>
+            {auth.user.role === 'staff' && <NavLink to="/staff">Staff desk</NavLink>}
           </nav>
           <div className="account">
             <span className="account-label">Signed in as</span>

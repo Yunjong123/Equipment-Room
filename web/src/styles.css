@@ -941,6 +941,177 @@ tbody tr:hover {
   font-family: 'Courier New', monospace;
   font-size: 0.68rem;
 }
+
+/* Staff operations */
+
+.operations-board {
+  margin: 30px 0 26px;
+  border: 1px solid #827e75;
+  border-top: 4px solid var(--yellow);
+  background: var(--sheet);
+}
+
+.operations-board-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--navy);
+  color: #fff;
+  padding: 18px 22px;
+}
+
+.operations-board-header .eyebrow {
+  color: var(--yellow);
+}
+
+.operations-board-header h2,
+.operations-board-header p {
+  margin-bottom: 0;
+}
+
+.operations-board-header > span {
+  color: #bdc6cc;
+  font-family: 'Courier New', monospace;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
+.operations-board-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(230px, 0.8fr);
+}
+
+.desk-queue {
+  border-right: 1px solid var(--line);
+}
+
+.desk-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--soft-line);
+  padding: 15px 20px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.desk-row:last-child {
+  border-bottom: 0;
+}
+
+.desk-row:hover {
+  background: #eee9dc;
+  color: var(--ink);
+}
+
+.desk-row-number {
+  color: #8d887d;
+  font-family: 'Courier New', monospace;
+  font-size: 0.65rem;
+}
+
+.desk-row > span:nth-child(2) {
+  font-weight: 700;
+}
+
+.desk-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.desk-row strong {
+  min-width: 42px;
+  color: var(--navy);
+  font-family: 'Courier New', monospace;
+  font-size: 1.55rem;
+  text-align: right;
+}
+
+.desk-row-warning {
+  box-shadow: inset 5px 0 0 var(--red);
+}
+
+.desk-row-warning strong {
+  color: var(--red);
+}
+
+.inventory-watch {
+  padding: 22px;
+  background: #e8e3d7;
+}
+
+.inventory-watch dl {
+  margin: 14px 0 20px;
+  border-top: 1px solid #aaa497;
+}
+
+.inventory-watch dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #aaa497;
+  padding: 10px 0;
+}
+
+.inventory-watch dt {
+  font-size: 0.78rem;
+}
+
+.inventory-watch dd {
+  margin: 0;
+  font-family: 'Courier New', monospace;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.inventory-watch > p:last-child {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.7fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.desk-manual {
+  border-top-color: var(--red);
+}
+
+.desk-manual ol {
+  margin: 22px 0;
+  padding: 0;
+  counter-reset: desk-steps;
+  list-style: none;
+}
+
+.desk-manual li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  border-top: 1px solid var(--soft-line);
+  padding: 12px 0;
+  color: #56544d;
+  font-size: 0.82rem;
+  counter-increment: desk-steps;
+}
+
+.desk-manual li::before {
+  color: var(--red);
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  content: '0' counter(desk-steps);
+}
+
 /* Authentication, overlays, and responsive layout */
 
 .sign-in-page {
