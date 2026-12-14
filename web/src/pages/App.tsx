@@ -63,25 +63,6 @@ export function App() {
                 {signup ? 'Back to sign in' : 'Create a member account'}
               </button>
             )}
-            {settings.data?.demo && (
-              <aside className="demo-box">
-                <p className="demo-title">Practice accounts</p>
-                <dl>
-                  <div>
-                    <dt>Member</dt>
-                    <dd>jordan@example.com</dd>
-                  </div>
-                  <div>
-                    <dt>Staff</dt>
-                    <dd>casey@example.com</dd>
-                  </div>
-                  <div>
-                    <dt>Password</dt>
-                    <dd>DemoRoom2026!</dd>
-                  </div>
-                </dl>
-              </aside>
-            )}
           </section>
         </main>
       </div>
@@ -133,7 +114,6 @@ export function App() {
       </header>
       <div className="context-bar">
         <div className="container">
-          {settings.data?.demo && <span className="context-label">Local demo</span>}
           <span>Desk calendar: {settings.data?.timeZone || 'club time zone'}</span>
         </div>
       </div>
