@@ -22,8 +22,7 @@ export type Config = {
 export function loadConfig(env = process.env): Config {
   const production = env.NODE_ENV === 'production';
   const demo = env.DEMO_MODE === 'true' || (!production && env.DEMO_MODE !== 'false');
-  // Only scratch files may live on a Vercel Function's writable filesystem.
-  const dataDir = path.resolve(env.DATA_DIR || (env.VERCEL === '1' ? '/tmp/equipment-room' : '.data'));
+  const dataDir = path.resolve(env.DATA_DIR || '.data');
   const port = Number(env.PORT || 3001);
   const origin = env.APP_ORIGIN || 'http://127.0.0.1:5173';
   const timeZone = env.CLUB_TIME_ZONE || 'America/New_York';
