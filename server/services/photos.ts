@@ -1,7 +1,8 @@
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdir, writeFile, unlink, stat } from 'node:fs/promises';
+import { mkdir, writeFile, unlink, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { put, get, del } from '@vercel/blob';
 import type { Database, Sql } from '../db.ts';
 import type { Photo, User } from '../../shared/types.ts';
 import { fail, MAX_PHOTOS, MAX_UPLOAD_BYTES } from '../../shared/domain.ts';
@@ -10,6 +11,34 @@ import { event, lockEquipment } from './common.ts';
 
 export function photoPath(dataDir: string, id: string): string {
   return path.join(dataDir, 'uploads', `${id}.webp`);
+}
+
+const blobPath = (id: string) => `photos/${id}.webp`;
+
+export function useBlobPhotos(): boolean {
+  return process.env.PHOTO_STORAGE === 'blob' || process.env.VERCEL === '1';
+}
+
+export function maxUploadBytes(): number {
+  // A 4 MiB file leaves room for multipart fields below Vercel's 4.5 MB request limit.
+  return process.env.VERCEL === '1' ? 4 * 1024 * 1024 : MAX_UPLOAD_BYTES;
+}
+
+async function savePhoto(dataDir: string, id: string, image: Buffer): Promise<void> {
+  if (useBlobPhotos()) {
+    await put(blobPath(id), new Blob([new Uint8Array(image)], { type: 'image/webp' }), {
+      access: 'private',
+      contentType: 'image/webp',
+    });
+    return;
+  }
+  await mkdir(path.join(dataDir, 'uploads'), { recursive: true });
+  await writeFile(photoPath(dataDir, id), image, { flag: 'wx' });
+}
+
+async function removeStoredPhoto(dataDir: string, id: string): Promise<void> {
+  if (useBlobPhotos()) await del(blobPath(id));
+  else await unlink(photoPath(dataDir, id));
 }
 
 async function authorizeUpload(
@@ -36,8 +65,8 @@ export async function uploadPhoto(
   uploadId: string,
 ): Promise<{ id: string }> {
   if (!file || file.size === 0) fail(422, 'FILE_REQUIRED', 'Choose a photo to upload.');
-  if (file.size > MAX_UPLOAD_BYTES)
-    fail(413, 'FILE_TOO_LARGE', 'Photos must be no larger than 8 MiB.');
+  if (file.size > maxUploadBytes())
+    fail(413, 'FILE_TOO_LARGE', `Photos must be no larger than ${maxUploadBytes() / (1024 * 1024)} MiB.`);
   await authorizeUpload(db, user, equipmentId, issueId);
   let image: Buffer;
   try {
@@ -53,6 +82,15 @@ export async function uploadPhoto(
       .resize({ width: 1800, height: 1800, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
+    if (process.env.VERCEL === '1' && image.length > maxUploadBytes()) {
+      image = await sharp(file.buffer, { limitInputPixels: 40_000_000 })
+        .rotate()
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 65 })
+        .toBuffer();
+      if (image.length > maxUploadBytes())
+        fail(413, 'FILE_TOO_LARGE', 'This photo could not be compressed below the hosted photo limit.');
+    }
   } catch (error) {
     if (error && typeof error === 'object' && 'status' in error) throw error;
     fail(415, 'INVALID_IMAGE', 'This file could not be read as a supported image.');
@@ -60,9 +98,7 @@ export async function uploadPhoto(
   const sourceHash = createHash('sha256').update(file.buffer).digest('hex');
   const id = randomUUID();
   let savedId: string = id;
-  await mkdir(path.join(dataDir, 'uploads'), { recursive: true });
-  const destination = photoPath(dataDir, id);
-  await writeFile(destination, image, { flag: 'wx' });
+  await savePhoto(dataDir, id, image);
   try {
     await db.transaction(async (tx) => {
       await lockEquipment(tx, equipmentId);
@@ -104,10 +140,10 @@ export async function uploadPhoto(
       });
     });
   } catch (error) {
-    await unlink(destination).catch(() => {});
+    await removeStoredPhoto(dataDir, id).catch(() => {});
     throw error;
   }
-  if (savedId !== id) await unlink(destination).catch(() => {});
+  if (savedId !== id) await removeStoredPhoto(dataDir, id).catch(() => {});
   return { id: savedId };
 }
 
@@ -137,15 +173,18 @@ export async function removeCatalogPhoto(
     await event(tx, user.id, photo.equipment_id, 'photo_removed', { photoId: id });
   });
   // The reference is gone, so a failed unlink leaves a file for cleanup, not an accessible photo.
-  await unlink(photoPath(dataDir, id)).catch(() => {});
+  await removeStoredPhoto(dataDir, id).catch(() => {});
 }
 
-export async function requirePhotoFile(dataDir: string, id: string): Promise<string> {
-  const file = photoPath(dataDir, id);
+export async function readPhoto(dataDir: string, id: string): Promise<Buffer> {
+  if (useBlobPhotos()) {
+    const result = await get(blobPath(id), { access: 'private' });
+    if (!result?.stream) fail(404, 'FILE_UNAVAILABLE', 'This photo is unavailable. Contact staff.');
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  }
   try {
-    await stat(file);
+    return await readFile(photoPath(dataDir, id));
   } catch {
     fail(404, 'FILE_UNAVAILABLE', 'This photo is unavailable. Contact staff.');
   }
-  return file;
 }

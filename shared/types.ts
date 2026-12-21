@@ -78,6 +78,7 @@ export type ClubSettings = {
   bookingHorizonDays: number;
   demo: boolean;
   allowSignup: boolean;
+  maxUploadBytes: number;
 };
 export type EquipmentDetails = {
   equipment: Equipment;

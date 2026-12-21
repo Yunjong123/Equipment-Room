@@ -17,7 +17,6 @@ import {
   clubToday,
   fail,
   MAX_LOAN_DAYS,
-  MAX_UPLOAD_BYTES,
   validateDates
 } from '../shared/domain.ts';
 import {
@@ -33,7 +32,7 @@ import {
 import { createEquipment, equipmentDetails, listEquipment, updateEquipment } from './services/equipment.ts';
 import { bookingDetails, changeBooking, listBookings, reserve } from './services/bookings.ts';
 import { createIssue, listIssues, resolveIssue } from './services/issues.ts';
-import { authorizePhoto, removeCatalogPhoto, requirePhotoFile, uploadPhoto } from './services/photos.ts';
+import { authorizePhoto, maxUploadBytes, readPhoto, removeCatalogPhoto, uploadPhoto } from './services/photos.ts';
 
 const page = z.coerce.number().int().min(1).max(10000).default(1);
 const bookingFilters = z.object({
@@ -124,6 +123,7 @@ export function createApp(db: Database, config: Config, options: { now?: () => D
       today: today(),
       demo: config.demo,
       allowSignup: config.allowSignup,
+      maxUploadBytes: maxUploadBytes(),
       maxLoanDays: MAX_LOAN_DAYS,
       bookingHorizonDays: BOOKING_HORIZON_DAYS,
     })
@@ -240,7 +240,7 @@ export function createApp(db: Database, config: Config, options: { now?: () => D
   );
   const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 2, parts: 3 }
+    limits: { fileSize: maxUploadBytes(), files: 1, fields: 2, parts: 3 }
   });
   app.post(
     '/api/equipment/:id/photos',
@@ -264,11 +264,8 @@ export function createApp(db: Database, config: Config, options: { now?: () => D
     async (req, res) => {
       const id = uuid.parse(req.params.id);
       await authorizePhoto(db, req.user!, id);
-      const file = await requirePhotoFile(config.dataDir, id);
-      res.type('image/webp').set('Content-Disposition', 'inline').sendFile(
-        file,
-        { cacheControl: false, lastModified: false }
-      );
+      const image = await readPhoto(config.dataDir, id);
+      res.type('image/webp').set('Content-Disposition', 'inline').send(image);
     }
   );
   app.delete(

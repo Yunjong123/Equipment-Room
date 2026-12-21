@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Photo } from '../../../shared/types.ts';
 import { MAX_UPLOAD_BYTES } from '../../../shared/domain.ts';
 import { request } from '../api';
+import { useSettings } from '../hooks';
 import { ErrorNotice } from './ui';
 
 export function Photos(
@@ -15,6 +16,8 @@ export function Photos(
   }
 ) {
   const client = useQueryClient();
+  const settings = useSettings();
+  const uploadLimit = settings.data?.maxUploadBytes ?? MAX_UPLOAD_BYTES;
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -26,8 +29,8 @@ export function Photos(
     if (!file) return;
     setError(null);
     setNotice('');
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(new Error('Photos must be no larger than 8 MiB.'));
+    if (file.size > uploadLimit) {
+      setError(new Error(`Photos must be no larger than ${uploadLimit / (1024 * 1024)} MiB.`));
       return;
     }
     setBusy(true);
@@ -99,7 +102,7 @@ export function Photos(
               }}
             />
           </label>
-          <p className="muted small">JPEG, PNG, or WebP. Up to 8 MiB each, 3 photos total. Location metadata is removed from the stored copy.</p>
+          <p className="muted small">JPEG, PNG, or WebP. Up to {uploadLimit / (1024 * 1024)} MiB each, 3 photos total. Location metadata is removed from the stored copy.</p>
           {file && (
             <button disabled={busy} type="submit">
               {busy ? 'Uploading...' : error ? 'Retry upload' : 'Upload photo'}

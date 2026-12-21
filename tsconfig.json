@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["server", "web", "shared", "scripts/*.ts", "tests/api", "tests/e2e", "playwright.config.ts"]
+  "include": ["api", "server", "web", "shared", "scripts/*.ts", "tests/api", "tests/e2e", "playwright.config.ts"]
 }
