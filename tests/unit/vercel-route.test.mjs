@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { restoreApiUrl } from '../../api/route.ts';
+import { restoreApiUrl } from '../../server/vercel-route.ts';
 
 test('Vercel wildcard restores API path while retaining request filters', () => {
   assert.equal(

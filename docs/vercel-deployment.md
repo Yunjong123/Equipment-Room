@@ -1,6 +1,6 @@
 # Vercel 배포: Neon PostgreSQL과 비공개 사진 저장소
 
-이 문서는 이 저장소의 Vercel 배포 패치를 적용한 뒤 실행하는 순서이다. 정적 화면만 표시되고 상단에 `The request failed. Try again.`이 나타난다면 먼저 `/api/health`를 확인한다. 응답이 404이면 API 함수가 배포되지 않았거나 경로가 연결되지 않은 것이다.
+이 문서는 이 저장소의 Vercel 배포 패치를 적용한 뒤 실행하는 순서이다. 정적 화면만 표시되고 상단에 `The request failed. Try again.`이 나타난다면 먼저 `/api/health`를 확인한다. 응답이 404이면 API 함수가 배포되지 않았거나 경로가 연결되지 않은 것이다. 응답이 500이면 Vercel Runtime Logs에서 실제 오류를 확인한다.
 
 ## 1. 로컬에서 패치 검증
 
@@ -12,6 +12,8 @@ npm run check
 ```
 
 `npm run check`는 타입, 단위, DB, 인증, API 테스트와 빌드를 실행한다. 사진 업로드를 포함한 브라우저 실습은 배포 후 6단계에서 수행한다.
+
+빌드가 `server/vercel-entry.ts`와 연결된 서버 코드를 `api/index.mjs` 하나로 묶는다. 이 파일은 Vercel이 함수로 인식할 수 있도록 Git에도 포함한다. `api/index.mjs`를 직접 수정하지 않고 서버 코드를 바꾼 뒤 `npm run build`로 다시 생성한다.
 
 ## 2. Neon 접속 정보 준비
 
@@ -82,7 +84,7 @@ Vercel 프로젝트의 **Settings → Build and Deployment**에서 Root Director
 
 패치 파일을 학생 Git 저장소에 넣고 `npm run check`가 통과한 뒤, 별도 커밋·푸시 단계에서 Vercel이 연결된 브랜치로 푸시한다. Vercel의 **Deployments**에서 새 배포가 Ready인지 확인한다. 환경 변수 변경은 새 배포에만 반영되므로 값이 달라졌다면 다시 배포한다.
 
-1. `https://equipment-room-ten.vercel.app/api/health`를 연다. 정상일 때 `{"status":"ok"}`가 나온다. 404이면 배포 소스의 `api/index.ts`와 `vercel.json`, Root Directory를 확인한다. 500이면 Vercel **Logs**와 DB 환경 변수, 마이그레이션을 확인한다.
+1. `https://equipment-room-ten.vercel.app/api/health`를 연다. 정상일 때 `{"status":"ok"}`가 나온다. 404이면 배포 소스의 `api/index.mjs`와 `vercel.json`, Root Directory를 확인한다. 500이면 Vercel **Runtime Logs**에서 첫 오류를 확인한다. `ERR_MODULE_NOT_FOUND`로 `server/*.ts`를 찾지 못했다면 기존 `api/index.ts`가 남아 있거나 `api/index.mjs`가 푸시되지 않은 것이다. DB나 마이그레이션 오류가 나오면 2~3단계를 다시 확인한다.
 2. `https://equipment-room-ten.vercel.app/api/auth/session`을 연다. 로그인 전에도 404나 HTML 화면이 아닌 JSON 응답이어야 한다.
 3. 배포 주소의 첫 화면을 열어 상단 오류가 사라지는지 확인한다. 새로고침한 뒤에도 화면이 유지되어야 한다.
 4. 직원 계정으로 로그인하고 장비 목록을 연다. 기존 장비가 없다면 직원 화면에서 장비를 하나 추가한다.
@@ -91,13 +93,13 @@ Vercel 프로젝트의 **Settings → Build and Deployment**에서 Root Director
 
 ## 문제별 확인 지점
 
-| 현상                     | 우선 확인할 항목                                                    |
-| ------------------------ | ------------------------------------------------------------------- |
-| `tsc: command not found` | Vercel 설치 명령 `npm ci --include=dev`, Root Directory             |
-| 첫 화면 404              | 빌드 결과 `dist/web/index.html`, 출력 폴더, `vercel.json`           |
-| `/api/health` 404        | `api/index.ts`가 배포 소스에 있는지, API rewrite 순서               |
-| `/api/health` 500        | Vercel 함수 로그, `DATABASE_URL`, `SESSION_SECRET`, DB 마이그레이션 |
-| 로그인만 실패            | `APP_ORIGIN`, 계정 생성 대상 DB, 브라우저 Network 응답              |
-| 사진 업로드 실패         | Private Blob 연결, `PHOTO_STORAGE`, 4 MiB 제한, 함수 로그           |
+| 현상                     | 우선 확인할 항목                                                   |
+| ------------------------ | ------------------------------------------------------------------ |
+| `tsc: command not found` | Vercel 설치 명령 `npm ci --include=dev`, Root Directory            |
+| 첫 화면 404              | 빌드 결과 `dist/web/index.html`, 출력 폴더, `vercel.json`          |
+| `/api/health` 404        | `api/index.mjs`가 배포 소스에 있는지, API rewrite 순서             |
+| `/api/health` 500        | Vercel Runtime Logs의 첫 오류. 모듈 누락인지 설정·DB 오류인지 구분 |
+| 로그인만 실패            | `APP_ORIGIN`, 계정 생성 대상 DB, 브라우저 Network 응답             |
+| 사진 업로드 실패         | Private Blob 연결, `PHOTO_STORAGE`, 4 MiB 제한, 함수 로그          |
 
 참고: [Vercel 경로 재작성](https://vercel.com/docs/routing/rewrites), [비공개 Blob 저장소](https://vercel.com/docs/vercel-blob/private-storage), [함수 제한](https://vercel.com/docs/functions/limitations), [환경 변수](https://vercel.com/docs/environment-variables).

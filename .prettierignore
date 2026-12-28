@@ -1,5 +1,6 @@
 node_modules
 dist
+api/index.mjs
 .data
 playwright-report
 test-results

@@ -15,3 +15,15 @@ await build({
   packages: 'external',
   sourcemap: true,
 });
+
+// Keep the frameworkless Vercel function as one JavaScript entrypoint.
+// Commit the generated file so Vercel can discover it before the build starts.
+await build({
+  entryPoints: ['server/vercel-entry.ts'],
+  outfile: 'api/index.mjs',
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  packages: 'external',
+});
